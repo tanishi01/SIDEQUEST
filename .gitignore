@@ -1,0 +1,19 @@
+# Local configuration and secrets
+.env
+.env.*
+.envrc
+secrets/
+secrets.json
+credentials.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Dependencies and generated files
+node_modules/
+dist/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
