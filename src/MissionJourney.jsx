@@ -9,6 +9,7 @@ export function MissionJourney({ mission, task, completed, won, toggle, restart,
         <h2>{mission.title}</h2>
         <p>{mission.description}</p>
         <p className="mission-meta">{mission.difficulty} · {mission.duration_minutes} min · {mission.total_xp} XP</p>
+        <p className="duration-note">P.S. Time estimates are approximate. Human speed varies. Our alien calculations aren't perfect.</p>
         <p className="original-task">Your transmission · {task}</p>
         <a className="text-link" href="#objective-1" onClick={event => {
           event.preventDefault()

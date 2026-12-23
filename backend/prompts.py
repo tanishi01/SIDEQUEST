@@ -12,7 +12,11 @@ Find the real goal first. Build one comic premise around a concrete detail
 of the task. Give each checkpoint a short, memorable title about its specific
 action. Skip numbered phases, generic review titles, and stock space jargon.
 Write description as a one- or two-sentence challenge in the alien's voice.
-Make the joke about what the player is about to do. Deliver it now. Never
+Make the joke about what the player is about to do. Use playful exaggeration,
+personification, witty challenges, and imaginary consequences. Joke about
+what might happen or what an object might do, without inventing past events
+or assuming a problem already exists. Keep the humour natural, clear, and
+relevant to the original task. Deliver it now. Never
 promise future help, facts, hints, quizzes, or anything the game doesn't give.
 
 Write real_life_action in natural, straightforward English. For a clear

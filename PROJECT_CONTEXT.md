@@ -14,7 +14,7 @@ The 1.0 feature set, design, prompts, and model are frozen as the stable local p
 | Ollama and Llama 3.2 | Local structured mission drafts through the OpenAI-compatible endpoint. The model supplies separate story and practical-action text. |
 | Pydantic and mission generator | Check the draft structure, checkpoint count, task-specific timing, and targeted content rules. Python computes total duration and XP. One correction attempt is allowed after an invalid draft. Service errors can fail immediately. |
 
-Work starts in `src/main.jsx` and `src/mission.js`. The mission route in `backend/main.py` calls `backend/mission_generator.py` and shares the contract in `backend/schemas.py`. `backend/prompts.py` defines the model instructions and `backend/llm.py` handles the Ollama request. Progress and completion are in-memory browser state.
+Work starts in `src/main.jsx` and `src/mission.js`. The mission route in `backend/main.py` calls `backend/mission_generator.py` and shares the contract in `backend/schemas.py`. `backend/prompts.py` defines the model instructions and `backend/llm.py` handles the Ollama request. Task, mission, and checkpoint progress persist in sessionStorage; interrupted requests offer retry.
 
 ## Setup
 
@@ -35,7 +35,7 @@ Use Node.js 20.19+ or 22.12+, npm, Python 3.13+, uv, and Ollama with `llama3.2` 
 
 ## Known limitations
 
-- The shipped configuration is for local use with Ollama and loopback frontend CORS.
+- Local defaults remain available; production deployment configuration is prepared for Vercel and Railway with private Ollama networking, configurable CORS, and single-worker rate/concurrency limits. Deployment verification remains pending. See README.md.
 - The prompt asks for gentle, optional objectives on emotional inputs and realistic estimates on everyday actions. Both still use the normal mission response. Observed drafts sometimes add unrequested steps, overestimate effort, or use an overly demanding tone.
 - The 20-minute walking constraint remains enforced. Structured validation and targeted checks cannot guarantee the practical action is complete or sensible. Cancellation stops browser waiting and can leave local inference running.
 - The latest prompt tests returned one minute for putting away a mug, five minutes with extra steps for putting keys on a table, and eight minutes with invented ironing for folding two shirts.

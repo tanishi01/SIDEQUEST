@@ -50,7 +50,30 @@ npm run build
 npm run preview -- --port 5173 --strictPort
 ```
 
-Vite writes the production frontend to `dist/`. The default API base is `http://localhost:8000`. Set `VITE_API_URL` before starting Vite or before building to use a different API base. FastAPI's shipped CORS policy allows only the loopback frontend origins on port 5173.
+Vite writes the production frontend to `dist/`. The default API base is `http://localhost:8000`. Set `VITE_API_URL` before starting Vite or before building to use a different API base. FastAPI defaults to loopback frontend origins on port 5173. Set CORS_ORIGINS for a hosted frontend.
+
+## Production configuration (prepared, not deployed)
+
+| Service | Configuration |
+| --- | --- |
+| Vercel | Project root, Vite preset, Node.js 24.x, `npm ci`, `npm run build`, output `dist`. Set `VITE_API_URL` to the public HTTPS FastAPI URL. |
+| Railway FastAPI | Root `/backend`, config file `/backend/railway.toml`. Dockerfile uses Python 3.13 and the existing uv lockfile. Enable a public HTTPS domain targeting the assigned PORT. |
+| Railway Ollama | Root `/ollama`, config file `/ollama/railway.toml`. Mount a persistent Railway volume at `/models`. Keep this service private with no public domain or TCP proxy. |
+
+Set these Railway FastAPI variables in the service dashboard (replace the example hostnames):
+
+```dotenv
+LLM_PROVIDER=ollama
+OLLAMA_MODEL=llama3.2
+OLLAMA_BASE_URL=http://ollama.railway.internal:11434
+CORS_ORIGINS=https://your-sidequest.vercel.app
+MISSION_REQUESTS_PER_MINUTE=6
+MISSION_MAX_CONCURRENT=1
+```
+
+Use the actual private hostname of the Ollama service. The Ollama startup script downloads the unchanged Llama 3.2 model onto the volume before relying on it for generation. Keep both Railway services in the same environment. The API limits are global per process, with a single worker and replica; excess requests receive HTTP 429 and can be retried. Local defaults retain existing behavior. CORS restricts browser origins but does not authenticate callers. A public API can still receive direct requests, and quotas reset when its worker restarts.
+
+Only the API URL is exposed to the browser. Keep private service addresses and credentials in Railway variables. Before granting public access, verify that the selected Railway resources can run Llama 3.2 and that generation completes within the existing request timeout. No hosting service has been provisioned or tested remotely.
 
 ## Known limits
 
@@ -58,4 +81,4 @@ Vite writes the production frontend to `dist/`. The default API base is `http://
 - Duration estimates and intent are model-dependent. Recent tests included a five-minute key placement with extra steps and an eight-minute two-shirt fold with invented ironing. Emotional inputs still use the mission format, and replies may feel more demanding than intended.
 - The app requires a reachable Ollama instance. Generation can take longer when a draft needs a retry. Quest progress stays in the current page session.
 - The release build uses a large JS bundle. Narrow-screen layout was tested in a browser, with physical-device touch behavior still to verify.
-- Public deployment is pending personal acceptance and a hosting decision. A remote release needs a reachable backend and Ollama service, production-origin configuration, and checks in the target environment.
+- Deployment configuration is prepared for Vercel and Railway. Hosting and target-environment verification remain pending.

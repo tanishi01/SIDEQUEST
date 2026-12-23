@@ -1,6 +1,9 @@
 # Local configuration and secrets
 .env
 .env.*
+!.env.example
+.vercel/
+.railway/
 .envrc
 secrets/
 secrets.json
@@ -17,3 +20,19 @@ dist/
 venv/
 __pycache__/
 *.py[cod]
+
+# Caches and downloaded AI models
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.vite/
+.uv-cache/
+.ollama/
+models/
+*.gguf
+*.ggml
+*.safetensors
+*.onnx
+*.pt
+*.pth

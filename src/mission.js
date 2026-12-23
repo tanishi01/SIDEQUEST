@@ -25,7 +25,7 @@ export function missionStages(mission) {
 const hasText = value => typeof value === 'string' && value.trim() !== ''
 const isPositiveInteger = value => Number.isSafeInteger(value) && value > 0
 
-function isMission(mission) {
+export function isMission(mission) {
   if (!mission || ![mission.title, mission.description, mission.achievement].every(hasText) ||
       !['Easy', 'Normal', 'Hard'].includes(mission.difficulty)) return false
 
@@ -42,6 +42,7 @@ function isMission(mission) {
 
 function failureMessage(status, detail) {
   switch (status) {
+    case 429: return 'Alien dispatch is busy. Give it a moment, then retry your quest.'
     case 422: return 'Alien dispatch needs a task between 1 and 400 characters. Edit yours and retry.'
     case 502: return 'The mission generator could not make a valid quest. Retry or rephrase your task.'
     case 503:

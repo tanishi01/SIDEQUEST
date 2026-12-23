@@ -4,7 +4,8 @@ import { Terminal } from './Terminal'
 import { MissionJourney } from './MissionJourney'
 import { World } from './World'
 import { useJourney } from './scroll'
-import { GENERATION_TIMEOUT, loadingMessages, missionStages, requestMission } from './mission'
+import { loadingMessages, missionStages, requestMission } from './mission'
+import { clearSession, emptySession, restoreSession, saveSession, startGenerationTimeout } from './session'
 import './style.css'
 
 class WorldBoundary extends Component {
@@ -14,14 +15,20 @@ class WorldBoundary extends Component {
 }
 
 function App() {
-  const [task, setTask] = useState('')
-  const [quest, setQuest] = useState(null)
-  const [loading, setLoading] = useState(false)
+  const [session, setSession] = useState(restoreSession)
+  const currentSession = useRef(session)
+  const { task, pending: loading, completed, error } = session
+  const quest = loading ? null : session.quest
   const [message, setMessage] = useState(0)
-  const [error, setError] = useState('')
   const [arriving, setArriving] = useState(false)
   const [returning, setReturning] = useState(false)
-  const [completed, setCompleted] = useState([])
+
+  function updateSession(changes) {
+    const next = { ...currentSession.current, ...changes }
+    currentSession.current = next
+    saveSession(next)
+    setSession(next)
+  }
   const [reducedMotion, setReducedMotion] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const request = useRef(null)
   const mission = quest?.mission
@@ -49,10 +56,10 @@ function App() {
   }, [loading])
 
   useEffect(() => {
-    if (!quest) return
+    if (!quest || error) return
     const frame = requestAnimationFrame(() => scrollToScene('mission'))
     return () => cancelAnimationFrame(frame)
-  }, [quest, scrollToScene])
+  }, [quest, error, scrollToScene])
 
   useEffect(() => {
     if (!arriving) return
@@ -62,39 +69,40 @@ function App() {
 
   async function submit(event) {
     event.preventDefault()
-    const submittedTask = task.trim()
+    const submittedTask = currentSession.current.task.trim()
     if (!submittedTask || request.current || returning) return
 
     const controller = new AbortController()
     request.current = controller
-    setLoading(true)
+    updateSession({ pending: true, error: '' })
     setMessage(0)
-    setError('')
-    setQuest(null)
-    setCompleted([])
     setArriving(false)
 
     let timedOut = false
-    const timer = setTimeout(() => {
+    const stopTimeout = startGenerationTimeout(() => {
       timedOut = true
       controller.abort()
-    }, GENERATION_TIMEOUT)
+    })
 
     try {
       const generated = await requestMission(submittedTask, controller.signal)
       if (request.current !== controller) return
-      setQuest({ mission: generated, task: submittedTask })
-      setCompleted(generated.objectives.map(() => false))
+      updateSession({
+        quest: { mission: generated, task: submittedTask },
+        completed: generated.objectives.map(() => false),
+        pending: false,
+        error: '',
+      })
       setArriving(true)
     } catch (failure) {
       if (request.current !== controller) return
-      setError(timedOut ? 'The quest is taking too long. Retry when the local model is ready.' : failure.message)
+      updateSession({
+        pending: false,
+        error: timedOut ? 'The quest is taking too long. Retry when the local model is ready.' : failure.message,
+      })
     } finally {
-      clearTimeout(timer)
-      if (request.current === controller) {
-        request.current = null
-        setLoading(false)
-      }
+      stopTimeout()
+      if (request.current === controller) request.current = null
     }
   }
 
@@ -104,19 +112,20 @@ function App() {
 
     request.current = null
     pending.abort()
-    setLoading(false)
+    updateSession({ pending: false })
     requestAnimationFrame(() => document.getElementById('task').focus({ preventScroll: true }))
   }
 
   function restart() {
     if (returning) return
     setReturning(true)
+    clearSession()
     scrollToScene('terminal', () => {
-      setQuest(null)
-      setCompleted([])
+      const cleared = emptySession()
+      currentSession.current = cleared
+      setSession(cleared)
+      clearSession()
       setArriving(false)
-      setTask('')
-      setError('')
       setReturning(false)
       requestAnimationFrame(() => document.getElementById('task').focus({ preventScroll: true }))
     })
@@ -137,10 +146,13 @@ function App() {
           scrollToScene('terminal')
         }}><span aria-hidden="true">↓</span> Scroll to enter the universe</a>
       </section>
-      <Terminal task={task} setTask={setTask} loading={loading} message={loadingMessages[message]}
+      <Terminal task={task} setTask={task => updateSession({ task })} loading={loading} message={loadingMessages[message]}
         error={error} onSubmit={submit} onCancel={cancel} returning={returning} />
       {quest && <MissionJourney mission={mission} task={quest.task} completed={completed} won={won} returning={returning}
-        toggle={index => setCompleted(previous => previous.map((value, i) => i === index ? !value : value))}
+        toggle={index => {
+          if (returning) return
+          updateSession({ completed: currentSession.current.completed.map((value, i) => i === index ? !value : value) })
+        }}
         restart={restart} scrollToScene={scrollToScene} />}
     </main>
   </>
